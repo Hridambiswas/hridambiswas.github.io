@@ -29,7 +29,7 @@ const spark = new THREE.PointLight(0xfff0d0, 0, 1.4, 2); scene.add(spark);
 // dust in the light
 const N = 110, dp = new Float32Array(N * 3), ds = new Float32Array(N); for (let i = 0; i < N; i++) { dp[i * 3] = (Math.random() - .5) * 1.6; dp[i * 3 + 1] = (Math.random() - .5) * 1.1; dp[i * 3 + 2] = Math.random() * .8 - .1; ds[i] = Math.random(); }
 const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3)); dg.setAttribute('seed', new THREE.BufferAttribute(ds, 1));
-const dust = new THREE.Points(dg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, px: { value: 1 } }, vertexShader: `attribute float seed;uniform float t,px;varying float a;void main(){vec3 p=position;p.x+=.05*sin(t*.11+seed*40.);p.y+=.06*sin(t*.09+seed*70.);p.z+=.04*sin(t*.13+seed*20.);vec4 m=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=px*(1.5+9.*seed*seed*seed)/-m.z;a=.05+.20*(1.-.6*seed)*pow(.5+.5*sin(t*(.3+seed)+seed*50.),6.);}`, fragmentShader: `varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(1.,.82,.56)*a*smoothstep(.5,.0,d),1.);}` })); scene.add(dust);
+const dust = new THREE.Points(dg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, px: { value: 1 } }, vertexShader: `attribute float seed;uniform float t,px;varying float a;void main(){vec3 p=position;p.x+=.05*sin(t*.11+seed*40.);p.y+=.06*sin(t*.09+seed*70.);p.z+=.04*sin(t*.13+seed*20.);vec4 m=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=px*(1.5+9.*seed*seed*seed)/min(-m.z,1.6);a=.05+.20*(1.-.6*seed)*pow(.5+.5*sin(t*(.3+seed)+seed*50.),6.);}`, fragmentShader: `varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(1.,.82,.56)*a*smoothstep(.5,.0,d),1.);}` })); scene.add(dust);
 
 // drifting smoke behind the sword
 const smoke = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ depthWrite: false, uniforms: { t: { value: 0 }, c: { value: new THREE.Vector2() } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 v;uniform float t;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float f(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.;a*=.5;}return s;}
@@ -54,13 +54,14 @@ function pose(p, t, dt) {
   const q = clamp(p), d = q < .94 ? THREE.MathUtils.lerp(DRAW, .034, sm(q / .94) * .55 + (q / .94) * .45) : .034 * (1 - sm(clamp((q - .955) / .045)) ** 2);
   K.setDrawn(d); if (dt) sound.slide(Math.abs(d - (pose.d ?? d)) / dt); pose.d = d;
   mouse.sx += (mouse.x - mouse.sx) * .04; mouse.sy += (mouse.y - mouse.sy) * .04;
-  const e = sm(q), por = view.portrait, look = point(THREE.MathUtils.lerp(-.02, -.005, e)); K.root.rotation.z = 0;
-  const tilt = por ? THREE.MathUtils.lerp(-.36, -.24, e) : THREE.MathUtils.lerp(-1.02, -1.20, e), dist = (por ? 1.75 : 1.12) * THREE.MathUtils.lerp(.80, 1.12, e);
+  // horizontal at every screen shape: choose how much of the sword to show across, then work out the distance
+  const L = THREE.MathUtils.lerp, e = sm(q), por = view.portrait, look = point(por ? L(-.05, .0, e) : L(-.03, .03, e)); K.root.rotation.z = 0;
+  const tilt = -Math.PI / 2 + .035 - .0035 * Math.sin(t * .3) * (calm ? 0 : 1), across = por ? L(.46, .66, e) : L(.70, .98, e), dist = across / (2 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect);
   const yaw = THREE.MathUtils.lerp(-.42, .22, e) + mouse.sx * .22 + (calm ? 0 : Math.sin(t * .22) * .02), pitch = THREE.MathUtils.lerp(-.20, .16, e) + mouse.sy * .16;
   const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   const up = new THREE.Vector3(Math.sin(-tilt), Math.cos(tilt), 0); const right = new THREE.Vector3(up.y, -up.x, 0);
   dir.copy(right.clone().multiplyScalar(Math.sin(yaw) * Math.cos(pitch)).addScaledVector(up, Math.sin(pitch)).add(new THREE.Vector3(0, 0, Math.cos(yaw) * Math.cos(pitch))));
-  const target = look.clone().addScaledVector(up, por ? -.10 : THREE.MathUtils.lerp(-.02, -.062, e)); cam.up.copy(up); cam.position.copy(target).addScaledVector(dir, dist); cam.lookAt(target); key.target.position.copy(look);
+  const target = look.clone().addScaledVector(up, por ? -.03 : -.055 * dist); cam.up.copy(up); cam.position.copy(target).addScaledVector(dir, dist); cam.lookAt(target); key.target.position.copy(look);
   smoke.position.copy(target).addScaledVector(dir, -.9); smoke.quaternion.copy(cam.quaternion); { const D = dist + .9, H = 2 * D * Math.tan(cam.fov * Math.PI / 360) * 1.1; smoke.scale.set(H * cam.aspect, H, 1); smoke.material.uniforms.t.value = t; }
   key.position.copy(target).addScaledVector(right, -1.35).addScaledVector(up, 1.15).add(new THREE.Vector3(0, 0, 1.7));
   const g = ((t * .13) % 1); sweep.position.copy(point(-.28 + g * 1.0)).add(new THREE.Vector3(-.05, 0, .16)); sweep.intensity = .012 * Math.sin(g * Math.PI);
