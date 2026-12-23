@@ -388,6 +388,6 @@ for g,j in groups.items():
     j.select_set(True);bpy.context.view_layer.objects.active=j;j.data.color_attributes.active_color=j.data.color_attributes[0];bpy.ops.object.bake(type='AO')
 import json
 three=lambda p:[round(p.x,5),round(p.z,5),round(-p.y,5)]
-json.dump(dict(body=BODY,mouth=three(grow(MOUTH)),axis=three(AX),face=three((UP*.9+E1*.45).normalized()),scale=SG*BODY,floor=round(grow(Vector((0,0,-2.0925))).z,4)),open('app/pose.json','w'))
+json.dump(dict(body=BODY,mouth=three(grow(MOUTH)),axis=three(AX),face=three((UP*.9+E1*.45).normalized()),scale=SG*BODY,floor=round(grow(Vector((0,0,-2.0925))).z,4)),open('/home/claude/site/app/pose.json','w'))
 bpy.ops.wm.save_as_mainfile(filepath='/tmp/utsuro.blend')
 bpy.ops.export_scene.gltf(filepath='/tmp/utsuro.glb',export_format='GLB',export_vertex_color='ACTIVE',export_apply=False,export_yup=True,export_materials='EXPORT')

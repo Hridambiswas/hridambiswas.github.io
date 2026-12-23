@@ -24,5 +24,5 @@ for i,(m,txt) in enumerate(LINES):
     d1=np.r_[np.zeros(210),a[:-210]]*.30;wet=fftconvolve(a,ir)[:len(a)];x=a+low+d1+.20*res/(np.abs(res).max()+1e-9)*np.abs(a).max()+.13*wet/(np.abs(wet).max())*np.abs(a).max()*1.6
     if m=='guess': tt=np.arange(len(x))/SR;x*=1-.16*(np.sin(tt*31)*np.sin(tt*7.3)>.35)
     st=bell(len(x),.045 if m=='guess' else 0);x=x/np.abs(x).max()+.11*st/np.abs(st).max();x=np.tanh(x*1.25);x*=.85/np.abs(x).max();sf.write(f'l{i}.wav',x,SR)
-    subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f'l{i}.wav','-ac','1','-b:a','72k',f'public/utsuro/v{i}.mp3']);out.append(dict(mode=m,text=txt,dur=round(len(x)/SR,2)))
-json.dump(out,open('app/lines.json','w'),indent=1);print([o['dur'] for o in out])
+    subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f'l{i}.wav','-ac','1','-b:a','72k',f'/home/claude/site/public/utsuro/v{i}.mp3']);out.append(dict(mode=m,text=txt,dur=round(len(x)/SR,2)))
+json.dump(out,open('/home/claude/site/app/lines.json','w'),indent=1);print([o['dur'] for o in out])

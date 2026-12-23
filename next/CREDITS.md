@@ -3,3 +3,5 @@
 - Shippori Mincho by FONTDASU (SIL Open Font License). three.js (MIT).
 - Utsuro is an original character, modelled from scratch. Metal and linen surfaces use Rusty Metal 03 and Rough Linen by Poly Haven (CC0).
 - His voice is made with Kokoro, an open speech model (Apache 2.0), then reshaped in tools/voice.py. The lines are original.
+- City signs use Dela Gothic One, Yuji Boku and RocknRoll One (SIL Open Font License).
+- The city, rooftop, shrine gate and lanterns are original, written for this site.

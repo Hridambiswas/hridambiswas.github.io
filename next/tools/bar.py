@@ -48,4 +48,4 @@ def area(loc,size,e,col):
     l=bpy.data.objects.new('l',bpy.data.lights.new('l','AREA'));l.data.shape='RECTANGLE';l.data.size,l.data.size_y=size;l.data.energy=e;l.data.color=col;l.location=loc;l.rotation_euler=(-Vector(loc)).to_track_quat('-Z','Y').to_euler();s.collection.objects.link(l)
 area((-5,7,6),(14,1.5),900,(1,.8,.58));area((7,5,5),(8,1),700,(1,.7,.45));area((0,-7,4),(18,.8),420,(.55,.7,1));area((0,1,11),(5,1.2),110,(1,.95,.9))
 s.render.engine='CYCLES';s.cycles.samples=110;s.cycles.use_denoising=True;s.render.film_transparent=True;s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast'
-s.render.resolution_x=2240;s.render.resolution_y=300;s.render.filepath='public/ui/bar.png';bpy.ops.render.render(write_still=True)
+s.render.resolution_x=2240;s.render.resolution_y=300;s.render.filepath='/home/claude/site/public/ui/bar.png';bpy.ops.render.render(write_still=True)
