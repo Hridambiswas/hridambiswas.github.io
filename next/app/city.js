@@ -1,6 +1,6 @@
 // The city below the rooftop. All of it is generated here: buildings, windows, signs, traffic, the train, the sky.
 import * as THREE from 'three';
-import { NZ, H2, N2 } from './noise.js';
+import { NZ, H2, N2, pack } from './noise.js';
 export const GROUND = -128;
 export const AVE = z => -15 - .02 * (z + 30);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -85,6 +85,7 @@ export function buildCity({ T, signsTex, mobile }) {
   // ---- elevated line and its train
   const steel = mat('varying vec3 w,n;void main(){n=normal;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', 'varying vec3 w,n;void main(){vec3 c=vec3(.020,.024,.030)*(1.+1.4*max(n.y,0.))+vec3(.10,.035,.014)*max(-n.y,0.);c*=.7+.5*n2(w.xy*1.3);gl_FragColor=vec4(air(c,w)*show,1.);}'), TZ = -150, TY = -30;
   const bar = (x, y, z, w, h, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), steel); m.position.set(x, y, z); G.add(m); }; bar(0, TY - 1.1, TZ, 420, 1.6, 7.5); bar(0, TY + .5, TZ + 3.6, 420, 1.1, .22); bar(0, TY + .5, TZ - 3.6, 420, 1.1, .22); for (let x = -200; x <= 200; x += 25) { bar(x + 3, (GROUND + TY) / 2 - 1, TZ, 2.2, TY - GROUND, 2.6); bar(x + 3, TY + 3.4, TZ - 3.4, .22, 6.6, .22); bar(x + 3, TY + 6.4, TZ - 1.4, .14, .14, 4); }
+  pack(G, m => m.material === steel);
   const train = new THREE.Group(); { const tm = mat('varying vec3 w,n,o;void main(){o=position;n=normal;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', `varying vec3 w,n,o;void main(){vec3 c=vec3(.055,.062,.070);float y=o.y,x=o.x;if(abs(n.z)>.5){float q=fract(x/2.35+.5);float door=step(.80,q);float win=step(-.15,y)*step(y,1.02)*smoothstep(.04,.07,q)*smoothstep(.04,.07,.80-q);win+=door*step(-.3,y)*step(y,1.02)*smoothstep(.815,.83,q)*smoothstep(.985,.97,q);float ppl=smoothstep(.30,.22,length((vec2(fract(x*1.35+h1(floor(x*1.35))),y)-vec2(.5,.02+.25*h1(floor(x*1.35)+4.)))*vec2(1.,.8)))*step(.35,h1(floor(x*1.35)+2.));c=mix(c,vec3(1.,.90,.70)*(1.15+.5*step(.85,y))*(1.-.85*ppl),win);c=mix(c,vec3(.75,.10,.05)*.6,step(-.95,y)*step(y,-.62));}gl_FragColor=vec4(air(c,w)*show,1.);}`); for (let i = 0; i < 8; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(18.6, 3.3, 2.9), tm); c.position.x = (i - 3.5) * 19.3; train.add(c); } train.position.set(-400, TY + 1.75, TZ + 1.5); G.add(train); }
   // ---- red lights on the towers, steam from the streets, cloud
   const pp = [], tallOnes = tops.filter(b => b.tall || b.y > 15); tallOnes.forEach(b => pp.push(b.x, b.y + 1.2, b.z)); const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3));
