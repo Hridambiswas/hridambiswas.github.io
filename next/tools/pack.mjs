@@ -1,0 +1,4 @@
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { weld, simplify, reorder, quantize, meshopt, prune, dedup } from '@gltf-transform/functions'; import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
+await MeshoptSimplifier.ready; await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+const d = await io.read('/tmp/utsuro.glb'); await d.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: .42, error: .0006 }), prune({ keepLeaves: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+let t = 0; for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) t += p.getIndices().getCount() / 3; console.log('triangles', t); await io.write('public/utsuro/utsuro.glb', d);

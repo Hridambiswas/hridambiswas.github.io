@@ -1,3 +1,4 @@
 # Credits
 - Antique Katana 01 by Poly Haven (CC0), refinished in gold. The sheath, engraving, cord and loading bar are original.
 - Shippori Mincho by FONTDASU (SIL Open Font License). three.js (MIT).
+- Utsuro is an original character, modelled from scratch. Metal and linen surfaces use Rusty Metal 03 and Rough Linen by Poly Haven (CC0).
