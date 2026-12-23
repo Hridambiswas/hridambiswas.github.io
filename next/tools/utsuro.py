@@ -3,7 +3,7 @@ import bpy,bmesh,math,random,sys
 from mathutils import Vector,Matrix,noise
 import numpy as np
 random.seed(5);bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;pi=math.pi
-MAT={n:bpy.data.materials.new(n) for n in('bell','bellin','steel','dark','lacquer','trim','cord','cloth','rubber','glass','ember')}
+MAT={n:bpy.data.materials.new(n) for n in('bell','bellin','steel','dark','lacquer','trim','cord','cloth','rubber','glass','ember','wood','rope','paper','thread')}
 def obj(n,v,f,m,smooth=True):
     me=bpy.data.meshes.new(n);me.from_pydata(v,[],f);me.materials.append(MAT[m]);o=bpy.data.objects.new(n,me);S.collection.objects.link(o)
     if smooth: me.shade_smooth()
@@ -159,9 +159,12 @@ def lame(i,k=1):
     o=obj('lame',v,f,'lacquer');s=o.modifiers.new('s','SOLIDIFY');s.thickness=.0045;e=o.modifiers.new('b','BEVEL');e.width=.0012;e.segments=2
     tube([v[a*(mz+1)+mz] for a in range(0,n+1,3)],.0036,'trim',10,90)
     if i<5:
-        for a in range(4,n,6):
+        for a in range(3,n,3):
             for off in(-.004,.004):
-                p=Vector(v[a*(mz+1)+7]);q_=Vector(v[a*(mz+1)+11]);d=Vector((k*math.cos(th0+(th1-th0)*a/n),math.sin(th0+(th1-th0)*a/n),0));s_=Vector((0,0,1)).cross(d)*off;tube([p+s_+d*.001,p+s_*1.4+d*.0055,q_+s_*1.4+d*.006,q_+s_+d*.001],.0030,'cord',8,14)
+                p=Vector(v[a*(mz+1)+7]);q_=Vector(v[a*(mz+1)+11]);d=Vector((k*math.cos(th0+(th1-th0)*a/n),math.sin(th0+(th1-th0)*a/n),0));s_=Vector((0,0,1)).cross(d)*off;tube([p+s_+d*.001,p+s_*1.4+d*.0055,q_+s_*1.4+d*.006,q_+s_+d*.001],.0024,'cord',8,12)
+    for a in range(3,n,6):
+        p=Vector(v[a*(mz+1)+mz-2]);t=th0+(th1-th0)*a/n;d=Vector((k*math.cos(t),math.sin(t),.05));lathe([(0,0),(.0042,0),(.0046,.0016),(.0026,.0036),(0,.004)],'trim',frame(p+d.normalized()*.0005,d),14)
+    P2=[Vector(v[a*(mz+1)+1]) for a in range(0,n+1,2)];tube([p+Vector((0,0,-.001)) for p in P2],.0022,'trim',8,90)
 for i in range(6): lame(i)
 v=[];f=[]                                                      # cap over the joint
 for a in range(41):
@@ -175,7 +178,7 @@ def collider(o): m=o.modifiers.new('c','COLLISION');o.collision.thickness_outer=
 prox=[]
 def ell(c,s,rot=(0,0,0)): bpy.ops.mesh.primitive_uv_sphere_add(segments=40,ring_count=24,location=c,rotation=rot);o=bpy.context.object;o.scale=s;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);collider(o);prox.append(o)
 ell((0,.01,-.50),(.215,.150,.30));ell((-.30,.012,-.33),(.088,.095,.085));ell((-.345,.018,-.55),(.072,.075,.27));ell((.27,.012,-.33),(.175,.155,.115));ell((.35,.012,-.52),(.15,.16,.24));ell((0,.03,-.17),(.112,.110,.20))
-n=112;W=1.42;v=[];f=[];ix={}
+n=132;W=1.46;v=[];f=[];ix={}
 ang=.42
 for a in range(n+1):
     for b in range(n+1):
@@ -201,12 +204,124 @@ for x in bm.verts:
 B=set(best);bmesh.ops.delete(bm,geom=[x for x in bm.verts if x not in B],context='VERTS');bm.to_mesh(me);me.materials.append(MAT['cloth']);robe=bpy.data.objects.new('robe',me);S.collection.objects.link(robe);me.shade_smooth()
 uvl=me.uv_layers.new(name='UVMap')
 for lp in me.loops: c=me.vertices[lp.vertex_index].co;uvl.data[lp.index].uv=(c.x*3.2,c.y*3.2)
-cl=robe.modifiers.new('cl','CLOTH');s=cl.settings;s.quality=9;s.mass=.32;s.tension_stiffness=s.compression_stiffness=16;s.shear_stiffness=6;s.bending_stiffness=.10;s.air_damping=1.4;cl.collision_settings.collision_quality=4;cl.collision_settings.distance_min=.006;cl.collision_settings.use_self_collision=True;cl.collision_settings.self_distance_min=.005
-S.frame_end=95;cl.point_cache.frame_end=95
-for fr in range(1,96): S.frame_set(fr)
+cl=robe.modifiers.new('cl','CLOTH');s=cl.settings;s.quality=7;s.mass=.32;s.tension_stiffness=s.compression_stiffness=16;s.shear_stiffness=6;s.bending_stiffness=.10;s.air_damping=1.4;cl.collision_settings.collision_quality=4;cl.collision_settings.distance_min=.006;cl.collision_settings.use_self_collision=True;cl.collision_settings.self_distance_min=.005
+S.frame_end=80;cl.point_cache.frame_end=80
+for fr in range(1,81): S.frame_set(fr)
 dg=bpy.context.evaluated_depsgraph_get();me2=bpy.data.meshes.new_from_object(robe.evaluated_get(dg));robe.modifiers.clear();robe.data=me2
 z=[x.co.z for x in me2.vertices];print('robe z',min(z),max(z),len(z))
 m=robe.modifiers.new('ss','SUBSURF');m.levels=m.render_levels=1;m=robe.modifiers.new('so','SOLIDIFY');m.thickness=.0022
+
+# ---- waist, legs, arms, hands
+for i in range(9):
+    z=-.505-.043*i;M=Matrix.Translation((0,.045,z));s_=1.32
+    lathe([(0,-.016),(.036*s_,-.016),(.046*s_,-.006),(.039*s_,.0),(.046*s_,.008),(.030*s_,.016),(0,.016)],'steel',M,40);box((0,.045+.06*s_,z-.006),(.013,.07,.022),'steel',(-.4,0,0),.004)
+for i in range(14):
+    a=i/14*2*pi+.2;r1=.125;r2=.110;tube([(r1*math.sin(a)*1.2,-r1*math.cos(a)*.75+.02,-.69),(r1*.78*math.sin(a+.12),-r1*.62*math.cos(a+.12)+.03,-.77),(r2*math.sin(a+.2)*1.2,-r2*math.cos(a+.2)*.8+.02,-.87)],rn.choice([.006,.009,.012]),'rubber',12,40)
+lathe([(.02,-.06),(.100,-.055),(.135,-.02),(.140,.01),(.128,.035),(.105,.045),(.02,.05)],'dark',Matrix.Translation((0,.02,-.90))@Matrix.Diagonal((1.05,.80,1,1)),72)
+def joint(c,r,h,ax=(1,0,0)): lathe([(0,-h),(r*.72,-h),(r*.86,-h*.92),(r*.88,-h*.68),(r*.76,-h*.62),(r*.76,-h*.42),(r,-h*.36),(r,h*.36),(r*.76,h*.42),(r*.76,h*.62),(r*.88,h*.68),(r*.86,h*.92),(r*.72,h),(r*.5,h),(r*.46,h*.82),(0,h*.82)],'dark',frame(c,ax),56);lathe([(0,0),(r*.30,0),(r*.33,.004),(r*.2,.007),(0,.007)],'trim',frame(Vector(c)+Vector(ax)*h*.82,ax),24);lathe([(0,0),(r*.30,0),(r*.33,.004),(r*.2,.007),(0,.007)],'trim',frame(Vector(c)-Vector(ax)*h,-Vector(ax)),24)
+def limb(a,b,r,plate_=None):
+    a,b=Vector(a),Vector(b);d=(b-a);l=d.length;M=frame(a,d)
+    lathe([(r*.5,.02),(r*.8,.03),(r,.07),(r*1.02,l*.35),(r*.72,l*.62),(r*.62,l*.8),(r*.80,l*.9),(r*.78,l-.03),(r*.5,l-.02)],'dark',M,48)
+    s1=d.normalized().cross(Vector((0,1,0))).normalized()
+    for q0 in(1,-1): piston(a+s1*q0*r*1.25+d*.06+Vector((0,.01,0)),b+s1*q0*r*1.0-d*.06+Vector((0,.01,0)),r*.26)
+    tube([a+Vector((0,-r*1.0,-.02)),a+d*.3+Vector((r*.5,-r*1.25,0)),a+d*.7+Vector((-r*.3,-r*1.1,0)),b+Vector((0,-r*.9,.03))],r*.20,'rubber',12,110,rf=lambda t:1+.15*(math.sin(t*160)>0))
+LEG={}
+for k,ky,ay in((1,-.015,.045),(-1,-.095,-.035)):
+    h=(k*.118,.02,-.930);kn=(k*.145,ky,-1.440);an=(k*.150,ay+.01,-1.930);LEG[k]=(h,kn,an)
+    joint(h,.058,.050);limb(h,kn,.046);joint(kn,.052,.050);limb(kn,an,.038);joint(an,.034,.040)
+    v=[];f=[]                                                  # knee and shin plate, lacquer
+    for a in range(25):
+        for b in range(41):
+            t=-1.15+2.3*a/24;u=b/40;z=kn[2]+.075-.40*u;y0=kn[1]+(an[1]-kn[1])*max(0,(u-.19)/.81*.75);R=.066-.018*u+.014*math.exp(-((u-.17)/.13)**2)+.006*math.exp(-(t/.12)**2);w=1-.35*abs(u-.45)**2;v.append((kn[0]+(an[0]-kn[0])*u*.7+R*math.sin(t*w),y0-R*math.cos(t*w)*1.12,z))
+    for a in range(24):
+        for b in range(40): p=a*41+b;f.append((p,p+1,p+42,p+41))
+    o=obj('shin',v,f,'lacquer');m_=o.modifiers.new('s','SOLIDIFY');m_.thickness=.005
+    for e_ in([v[b] for b in range(0,41,3)],[v[24*41+b] for b in range(0,41,3)],[v[a*41] for a in range(0,25,3)],[v[a*41+40] for a in range(0,25,3)]): tube(e_,.0034,'trim',10,60)
+    for b in(9,20,31): tube([v[a*41+b] for a in range(0,25,2)],.0030,'cord',8,50)
+    fx,fy=an[0],an[1]                                         # foot on a tall wooden sandal
+    box((fx,fy-.055,-1.990),(.070,.150,.030),'dark',(0,0,0),.010);box((fx,fy+.045,-1.985),(.050,.060,.040),'dark',(0,0,0),.010)
+    for j in range(4): x=fx+(-.030+.020*j);tube([(x,fy-.115,-1.984),(x*1.0,fy-.150,-1.980),(x,fy-.180,-1.996)],.0095,'steel',12,16);lathe([(0,-.010),(.0105,-.010),(.0115,0),(.0105,.010),(0,.010)],'dark',frame((x,fy-.150,-1.981),(1,0,0)),20)
+    box((fx,fy-.055,-2.022),(.104,.300,.022),'wood',(0,0,0),.006);box((fx,fy-.135,-2.060),(.100,.024,.060),'wood',(0,0,0),.003);box((fx,fy+.030,-2.060),(.100,.024,.060),'wood',(0,0,0),.003)
+    for q0 in(1,-1): tube([(fx,fy-.150,-2.008),(fx+q0*.020,fy-.120,-1.966),(fx+q0*.046,fy-.060,-1.958),(fx+q0*.050,fy+.010,-2.008)],.0058,'cord',12,30)
+def hand(w,d,k,curl):
+    w=Vector(w);d=Vector(d).normalized();side=d.cross(Vector((0,1,0))).normalized()*k;fr_=Vector((0,-1,0))
+    M=Matrix((( *side,0),(*d,0),(*side.cross(d),0),(0,0,0,1))).transposed();M.translation=w+d*.052
+    for x in range(4):
+        c=w+d*.050+side*(-.030+.020*x);tube([w+side*(-.016+.011*x)+d*.004,c,c+d*.040],.0085,'dark',12,16);lathe([(0,-.0085),(.0075,-.0085),(.0085,-.005),(.0085,.005),(.0075,.0085),(0,.0085)],'trim',frame(c+d*.042,side),20)
+    box(w+d*.045+side.cross(d)*.006*k,(.060,.012,.060),'dark',(0,0,0),.005)
+    def finger(base,dr,ls,r,cu):
+        p=base;q0=dr.normalized();axis=side
+        for i,l in enumerate(ls):
+            q0=(Matrix.Rotation(cu*(.7+.35*i)*1.0,4,axis)@q0).normalized();e=p+q0*l;r_=r*(1-.13*i);lathe([(r_*.55,.004),(r_*.95,.008),(r_,l*.35),(r_*.78,l*.8),(r_*.7,l-.004)] if i<len(ls)-1 else [(r_*.6,.004),(r_*.95,.008),(r_*.8,l*.55),(r_*.35,l*.9),(.0003,l*1.12)],'dark' if i<len(ls)-1 else 'steel',frame(p,q0),24);lathe([(0,-r_*.95),(r_*.9,-r_*.95),(r_*1.05,-r_*.4),(r_*1.05,r_*.4),(r_*.9,r_*.95),(0,r_*.95)],'steel',frame(e,axis),20) if i<len(ls)-1 else None;p=e
+    for x,(ls) in enumerate(((.052,.036,.034),(.058,.040,.038),(.054,.037,.035),(.042,.030,.030))): finger(w+d*.094+side*(-.030+.020*x),d+side*(-.12+.08*x),ls,.0088,curl*(1+.10*x))
+    finger(w+d*.030-side*.036,d*.75-side*.75+fr_*.35,(.040,.036,.034),.0098,curl*.5)
+for k,wr in((1,Vector((.372,-.085,-.905))),(-1,Vector((-.372,-.120,-.915)))):
+    el=Vector((k*.345,.018,-.62));joint(el,.044,.046);limb(el,wr,.036);joint(wr,.026,.030);d=(wr-el).normalized();lathe([(.028,-.02),(.040,-.018),(.043,-.010),(.043,.006),(.036,.012),(.028,.012)],'trim',frame(wr-d*.055,d),48);hand(wr+d*.022,d+Vector((k*-.10,-.10,0)),k,.26 if k>0 else .20)
+# forearm guard
+v=[];f=[];k=1;el=Vector((.345,.018,-.62));wr=Vector((.372,-.085,-.905))
+for a in range(25):
+    for b in range(31):
+        t=-1.3+2.6*a/24;u=b/30;c=el.lerp(wr,.16+.66*u);R=.056-.012*u+.004*math.cos(t*2);v.append((c.x+R*math.cos(t),c.y-.004+R*math.sin(t)-.012,c.z))
+for a in range(24):
+    for b in range(30): p=a*31+b;f.append((p,p+1,p+32,p+31))
+o=obj('bracer',v,f,'lacquer');m_=o.modifiers.new('s','SOLIDIFY');m_.thickness=.005
+for e_ in([v[b] for b in range(0,31,3)],[v[24*31+b] for b in range(0,31,3)],[v[a*31] for a in range(0,25,3)],[v[a*31+30] for a in range(0,25,3)]): tube(e_,.0032,'trim',10,50)
+for b in(8,15,22): tube([v[a*31+b] for a in range(0,25,2)],.0028,'cord',8,50)
+# rope of a shrine around the waist, with folded paper
+def wst(a,r=1,z=-.800): return Vector((.172*r*math.sin(a),.022-.142*r*math.cos(a),z+.012*math.cos(a)))
+for q0 in range(3):
+    pts=[]
+    for i in range(150): a=i*2*pi/150;ph=a*13+q0*2*pi/3;c=wst(a);o_=Vector((math.sin(a),-math.cos(a),0));pts.append(c+o_*math.cos(ph)*.0155+Vector((0,0,1))*math.sin(ph)*.0155)
+    tube(pts,.0172,'rope',14,900,True,rf=lambda t:1+.05*math.sin(t*1700))
+for a,l in((-.62,5),(-.22,6),(.40,5),(1.05,4)):
+    p=wst(a,1.10,-.822);o_=Vector((math.sin(a),-math.cos(a),0));s1=Vector((math.cos(a),math.sin(a),0));v=[];f=[]
+    for i in range(l):
+        x0=(-.5 if i%2 else 0)*.030+(.004*i if i%2 else -.004*i);z0=-.036*i
+        for u,w_ in((0,0),(1,0),(1,1),(0,1)): v.append(p+s1*(x0+u*.034-.010)+Vector((0,0,z0-w_*.044-u*.012))+o_*(.010*i+.012*(u if i%2 else 1-u)))
+        f.append(tuple(range(i*4,i*4+4)))
+    o=obj('shide',v,f,'paper',False);m_=o.modifiers.new('s','SOLIDIFY');m_.thickness=.0008
+for x in(-.016,.016): tube([wst(.08,1.1,-.80)+Vector((x*.4,-.012,0)),wst(.08,1.16,-.86)+Vector((x,-.018,0)),wst(.08,1.12,-.95)+Vector((x*1.6,-.022,0)),wst(.08,1.1,-1.04)+Vector((x*2.1,-.02,0))],.0085,'rope',12,120,rf=lambda t:1+.12*math.sin(t*230))
+# skirt: pinned at the waist, falls over the legs
+for h_,kn_,an_ in LEG.values():
+    for a,b,r in((h_,kn_,.078),(kn_,an_,.074)): a,b=Vector(a),Vector(b);ell((a+b)/2,(r,r*1.1,(b-a).length*.60),((b-a).to_track_quat('Z','Y')).to_euler())
+ell((0,.02,-.92),(.158,.128,.10))
+NA,NB=170,86;v=[];f=[];ix={};tear=lambda a:.045*noise.noise(Vector((math.cos(a)*3,math.sin(a)*3,2)))+.05*max(0,noise.noise(Vector((math.cos(a)*11,math.sin(a)*11,5))))
+for i in range(NA):
+    a=i*2*pi/NA
+    for j in range(NB+1):
+        u=j/NB;R=1.03+1.05*u+.10*math.sin(a*17+1.3*math.sin(a*3))*min(1,u*5)*(1-.3*u);c=wst(a,R,-.815-1.02*u);c.z=-.815-1.02*u
+        sl=abs((a-.52+pi)%(2*pi)-pi);cut=sl<.05+.46*u and u>.03;hem=u>1-.10-2.2*tear(a)-.13*(math.cos(a*2+.5)>.3)
+        hole=noise.noise(Vector((math.cos(a)*5,math.sin(a)*5,u*9+30)))>.60 and u>.35
+        if not(cut or hem or hole): ix[i,j]=len(v);v.append(c)
+for i in range(NA):
+    for j in range(NB):
+        q0=[(i,j),((i+1)%NA,j),((i+1)%NA,j+1),(i,j+1)]
+        if all(x in ix for x in q0): f.append([ix[x] for x in q0])
+inv={b:a for a,b in ix.items()};used=sorted({x for q0 in f for x in q0});rm={x:i for i,x in enumerate(used)};sk=obj('skirt',[v[x] for x in used],[[rm[x] for x in q0] for q0 in f],'cloth');uvl=sk.data.uv_layers.new(name='UVMap');ip=[inv[x] for x in used]
+for pl in sk.data.polygons:
+    ii=[ip[sk.data.loops[l].vertex_index][0] for l in pl.loop_indices];wr_=max(ii)-min(ii)>NA/2
+    for l in pl.loop_indices: i,j=ip[sk.data.loops[l].vertex_index];uvl.data[l].uv=(((i+NA) if wr_ and i<NA/2 else i)/NA*4.2,j/NB*3.3)
+vg=sk.vertex_groups.new(name='pin');vg.add([x for x,(i,j) in enumerate(ip) if j<3],1,'REPLACE')
+bpy.ops.object.effector_add(type='WIND',location=(-2,-1.2,-1.4),rotation=(0,math.radians(82),math.radians(28)));wd=bpy.context.object;wd.field.strength=55;wd.field.noise=2.2;wd.field.flow=.2
+cl=sk.modifiers.new('cl','CLOTH');s=cl.settings;s.vertex_group_mass='pin';s.quality=6;s.mass=.30;s.tension_stiffness=s.compression_stiffness=16;s.shear_stiffness=6;s.bending_stiffness=.12;s.air_damping=1.6;cl.collision_settings.collision_quality=3;cl.collision_settings.distance_min=.006;cl.collision_settings.use_self_collision=True;cl.collision_settings.self_distance_min=.005;cl.point_cache.frame_end=62;S.frame_end=62
+for fr in range(1,63): S.frame_set(fr)
+dg=bpy.context.evaluated_depsgraph_get();me3=bpy.data.meshes.new_from_object(sk.evaluated_get(dg));sk.modifiers.clear();sk.data=me3;bpy.data.objects.remove(wd);print('skirt',len(me3.vertices),min(x.co.z for x in me3.vertices))
+m=sk.modifiers.new('ss','SUBSURF');m.levels=m.render_levels=1;m=sk.modifiers.new('so','SOLIDIFY');m.thickness=.0022
+# frayed threads along every torn edge
+v=[];f=[]
+for ob in(robe,sk):
+    bm=bmesh.new();bm.from_mesh(ob.data)
+    for e in bm.edges:
+        if not e.is_boundary or e.verts[0].co.z>-.12 or (ob is sk and e.verts[0].co.z>-.84): continue
+        fc=e.link_faces[0].calc_center_median();mid=(e.verts[0].co+e.verts[1].co)/2;out=(mid-fc).normalized()
+        for _ in range(5):
+            p=e.verts[0].co.lerp(e.verts[1].co,rn.random());L_=rn.choice([.008,.014,.02,.03,.055])*rn.uniform(.6,1.3);d=(out+Vector((rn.uniform(-.5,.5),rn.uniform(-.5,.5),rn.uniform(-.5,.2)))).normalized();r_=rn.uniform(.0004,.0009);pr=[]
+            for i in range(5):
+                t=i/4;c=p+d*L_*t+Vector((0,0,-1))*L_*.75*t*t+Vector((math.sin(t*5+p.x*90),math.cos(t*4+p.z*80),0))*L_*.10*t;ri=r_*(1-.6*t);n_=len(v);v+=[c+Vector((ri,0,0)),c+Vector((-ri*.5,ri*.87,0)),c+Vector((-ri*.5,-ri*.87,0))]
+                if i:
+                    for q0 in range(3): f.append((n_-3+q0,n_-3+(q0+1)%3,n_+(q0+1)%3,n_+q0))
+    bm.free()
+obj('fray',v,f,'thread');print('threads',len(f)//12)
 for p in prox: bpy.data.objects.remove(p)
 # ---- finish: tilt the head, apply, bake occlusion, export
 piv=Matrix.Translation((0,0,.05))@Matrix.Rotation(math.radians(9),4,'X')@Matrix.Rotation(math.radians(-7),4,'Y')@Matrix.Rotation(math.radians(6),4,'Z')@Matrix.Translation((0,0,-.05))
@@ -218,7 +333,7 @@ for o in [o for o in S.collection.objects if o.type=='MESH']:
     hd=o in HEAD;me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));me.transform(o.matrix_world)
     if 'UVMap' not in me.uv_layers: me.uv_layers.new(name='UVMap')
     if me.uv_layers[0].name!='UVMap': me.uv_layers[0].name='UVMap'
-    if o is not robe:                                          # box projected, 1 unit = 1 metre
+    if o is not robe and o is not sk:                                          # box projected, 1 unit = 1 metre
         co=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',co);co=co.reshape(-1,3);li=np.empty(len(me.loops),np.int32);me.loops.foreach_get('vertex_index',li);nr=np.empty(len(me.polygons)*3,np.float32);me.polygons.foreach_get('normal',nr);nr=np.abs(nr.reshape(-1,3));lt=np.empty(len(me.polygons),np.int32);me.polygons.foreach_get('loop_total',lt);ax=np.repeat(nr.argmax(1),lt);C=co[li];uv=np.where((ax==0)[:,None],C[:,1:3],np.where((ax==1)[:,None],C[:,[0,2]],C[:,:2]));me.uv_layers[0].data.foreach_set('uv',(uv*2.6).ravel())
     n=bpy.data.objects.new(o.name,me);bpy.data.objects.remove(o);S.collection.objects.link(n);groups.setdefault('head' if hd else 'body',[]).append(n)
 for g,os in groups.items():
@@ -226,7 +341,7 @@ for g,os in groups.items():
     for o in os: o.select_set(True)
     bpy.context.view_layer.objects.active=os[0];bpy.ops.object.join();j=bpy.context.object;j.name=g;j.data.color_attributes.new('Col','BYTE_COLOR','CORNER') if not j.data.color_attributes else 0
     groups[g]=j;print(g,len(j.data.vertices),len(j.data.polygons))
-S.render.engine='CYCLES';S.cycles.samples=40;w=bpy.data.worlds.new('w');S.world=w;w.light_settings.distance=.30
+S.render.engine='CYCLES';S.cycles.samples=26;w=bpy.data.worlds.new('w');S.world=w;w.light_settings.distance=.30
 S.render.bake.target='VERTEX_COLORS'
 for g,j in groups.items():
     for x in bpy.context.selected_objects: x.select_set(False)
