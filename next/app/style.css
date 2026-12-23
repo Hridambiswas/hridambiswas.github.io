@@ -1,0 +1,12 @@
+@import '@fontsource/shippori-mincho/latin-500.css';
+*{box-sizing:border-box;margin:0}html,body{height:100%;background:#030304;color:#e8dcc6;overflow:hidden;font-family:'Shippori Mincho',serif}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+.top{position:fixed;inset:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none;padding:clamp(18px,3vw,34px) clamp(20px,3.4vw,44px);font-size:17px}
+button{pointer-events:auto;font:inherit;color:#b9ab92;background:none;border:0;min-height:44px;padding:0 2px;cursor:pointer}button:hover{color:#ffe9c4}button:focus-visible{outline:2px solid #e0a850;outline-offset:4px}
+.load{position:fixed;left:50%;bottom:clamp(20px,5vh,54px);width:min(860px,94vw);transform:translateX(-50%);opacity:0;transition:opacity 1.2s}.ready .load{opacity:1}
+#bar{position:relative;width:100%;aspect-ratio:2240/300}#bar img,#embers{position:absolute;inset:0;width:100%;height:100%}
+#fill{--p:0;position:absolute;left:8.93%;width:82.14%;top:35.4%;height:19.2%;background:linear-gradient(#0b0506,#1a0a0b 45%,#070304);overflow:hidden}
+#fill::before{content:'';position:absolute;inset:0;width:calc(var(--p)*100%);background:linear-gradient(180deg,#4a0709 0,#c41a1c 22%,#8f0d10 48%,#5c0709 78%,#2b0304),#8f0d10;box-shadow:0 0 22px #b3151888}
+#fill::after{content:'';position:absolute;top:0;bottom:0;left:calc(var(--p)*100% - 26px);width:26px;background:linear-gradient(90deg,transparent,#ff6a4a 70%,#fff0dc);opacity:calc(min(1,var(--p)*40))}
+.num{display:flex;justify-content:center;align-items:baseline;gap:.2em;font-size:clamp(30px,4.6vw,46px);line-height:1;margin-bottom:4px;font-variant-numeric:tabular-nums;text-shadow:0 2px 18px #000}.num small{font-size:.5em;color:#b9ab92}
+#again{display:none;margin:0 auto}.closed #again{display:block}.closed .num{visibility:hidden}
