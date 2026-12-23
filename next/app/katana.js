@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import GLB from './katana-model.js';
+import { NZ, NS3 } from './noise.js';
 // The blade lies on a circle. Both the sheath and the motion follow it, so the sword slides home on its true arc.
 export const ARC = { x: 3.6384, y: .2052, R: 3.6398 };
 const at = (y, off = 0) => { const a = Math.asin((y - ARC.y) / ARC.R); return { p: new THREE.Vector3(ARC.x - (ARC.R + off) * Math.cos(a), ARC.y + (ARC.R + off) * Math.sin(a), 0), n: new THREE.Vector3(-Math.cos(a), Math.sin(a), 0), t: new THREE.Vector3(Math.sin(a), Math.cos(a), 0) }; };
@@ -37,7 +38,7 @@ export async function buildKatana(manager, aniso) {
   relief.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
     float cav = texture2D(roughnessMap, vRoughnessMapUv).b; diffuseColor.rgb *= mix(vec3(.20,.11,.055), vec3(1.), smoothstep(.18,.86,cav)); roughnessFactor = mix(.72, roughnessFactor, smoothstep(.15,.6,cav));`); };
   const plain = new THREE.MeshPhysicalMaterial({ color: 0xe9ae55, metalness: 1, roughness: .27, envMapIntensity: 1.1, clearcoat: .3, clearcoatRoughness: .25, side: THREE.DoubleSide });
-  plain.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
+  plain.onBeforeCompile = s => { Object.assign(s.uniforms, NZ); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO;${NOISE}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       float w=fbm(vO*260.); roughnessFactor=clamp(.22+.34*w+.10*fbm(vO*2400.),.12,.8); diffuseColor.rgb*=mix(.62,1.08,w);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n vec3 gN=vec3(fbm(vO*900.),fbm(vO*900.+7.),fbm(vO*900.+13.))-.5; normal=normalize(normal+gN*.16);`); };
@@ -62,7 +63,7 @@ export async function buildKatana(manager, aniso) {
   const sword = new THREE.Group(); root.add(sword);
   const gltf = await new GLTFLoader(manager).parseAsync(Uint8Array.from(atob(GLB), c => c.charCodeAt(0)).buffer, base + 'katana/');
   gltf.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const m = o.material; for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]) m[k].anisotropy = aniso; m.normalScale.set(1.2, 1.2); m.envMapIntensity = 1.15;
-    m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, NZ); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO;${NOISE}`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         vec3 A=diffuseColor.rgb; float L=dot(A,vec3(.3,.59,.11)); float r=length(vO.xy-vec2(${ARC.x},${ARC.y}))-${ARC.R}; float n=fbm(vO*420.);
         if(vO.y<-.011){                                  // grip: gold wrap over pale ray skin
@@ -79,7 +80,4 @@ export async function buildKatana(manager, aniso) {
   const setDrawn = d => { const a = -d / ARC.R; sword.position.set(0, 0, 0); sword.rotation.set(0, 0, -a); const p = c.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), -a); sword.position.copy(c).sub(p); };
   setDrawn(0); return { root, sword, saya, setDrawn };
 }
-const NOISE = `
-float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float fbm(vec3 p){return .55*ns(p)+.29*ns(p*2.1+3.)+.16*ns(p*4.3+9.);}`;
+const NOISE = NS3;
