@@ -110,7 +110,20 @@ for i in range(9):
     a=pi/2+i*2*pi/9;lens(O+Vector((.099*math.cos(a),-.014-.004*(i%2),.099*math.sin(a))),.0185+.0035*(i%3==0),.03)
     tube_=tube([O+Vector((.066*math.cos(a+.3),-.006,.066*math.sin(a+.3))),O+Vector((.074*math.cos(a+.36),-.030,.074*math.sin(a+.36))),O+Vector((.086*math.cos(a+.36),-.028,.086*math.sin(a+.36))),O+Vector((.116*math.cos(a+.34),.004,.116*math.sin(a+.34)))],.0026,'rubber',8,24);HEAD.append(tube_)
 HEAD.append(lathe([(.0,.0),(.075,.0),(.085,-.03),(.185,-.03),(.193,-.018),(.193,-.004),(.182,.0),(.182,.006),(.120,.010)],'dark',Matrix.Translation((0,0,.062)),96))
+# ---- pose. Hands and feet are placed first, elbows and knees follow
+def bend(a,b,l1,l2,hint):
+    a,b,h=Vector(a),Vector(b),Vector(hint);d=b-a;D=min(d.length,(l1+l2)*.9995);u=d.normalized();x=(l1*l1-l2*l2+D*D)/(2*D);h=(h-u*h.dot(u)).normalized();return a+u*x+h*math.sqrt(max(l1*l1-x*x,0))
+SG=1.235                                                       # sword size, before the body is scaled up
+MOUTH=Vector((.238,-.165,-.795));AX=Vector((.366,.710,-.603)).normalized()          # mouth of the sheath, and the way it points
+E1=(Vector((1,0,0))-AX*AX.x).normalized();UP=(Vector((0,0,1))-AX*AX.z).normalized();UP=(UP-E1*UP.dot(E1)).normalized()
+SH={1:Vector((.292,.012,-.325)),-1:Vector((-.292,.012,-.325))}
+WR={1:MOUTH+AX*.098+E1*.064+UP*.080,-1:Vector((-.372,-.128,-.835))}
+EL={1:bend(SH[1],WR[1],.297,.303,(.55,1,.1)),-1:bend(SH[-1],WR[-1],.297,.303,(-.75,1,0))}
+HP={1:Vector((.118,.02,-.930)),-1:Vector((-.118,.02,-.930))}
+AN={1:Vector((.232,.165,-1.930)),-1:Vector((-.200,-.215,-1.930))}
+KN={k:bend(HP[k],AN[k],.535,.520,(k*.38,-1,0)) for k in(1,-1)};YAW={1:math.radians(38),-1:math.radians(-9)}
 # ---- neck, spine and cables
+before=set(bpy.data.objects)
 for i in range(11):
     z=.030-.047*i;y=.030+.055*math.sin(i/10*pi*.9);s=1+.035*i;M=Matrix.Translation((0,y,z))@Matrix.Rotation(.10*math.cos(i*.5),4,'X')
     lathe([(.0,-.016),(.036*s,-.016),(.044*s,-.012),(.046*s,-.006),(.039*s,-.002),(.039*s,.004),(.046*s,.008),(.044*s,.013),(.030*s,.016),(.0,.016)],'steel',M,48);lathe([(.031*s,.016),(.034*s,.022),(.031*s,.030)],'rubber',M,40)
@@ -126,6 +139,7 @@ def piston(a,b,r,k=.55):
     a,b=Vector(a),Vector(b);d=b-a;l=d.length;M=frame(a,d)
     lathe([(0,0),(r*1.1,0),(r*1.2,.004),(r*1.2,.02),(r,.024),(r,l*k-.016),(r*1.18,l*k-.012),(r*1.18,l*k),(r*.75,l*k+.004),(r*.55,l*k+.004)],'dark',M,40);lathe([(r*.52,l*k-.01),(r*.52,l-.012)],'steel',M,32);lathe([(0,l-.02),(r*.9,l-.018),(r*1.05,l-.012),(r*1.05,l+.004),(0,l+.008)],'steel',M,32)
 for k in(1,-1): piston((k*.115,-.045,-.255),(k*.125,-.035,.045),.0125);piston((k*.075,.085,-.255),(k*.095,.10,.045),.0115)
+NECK=set(bpy.data.objects)-before
 # ---- chest
 lathe([(.150,-.012),(.172,-.008),(.176,.004),(.170,.014),(.150,.017),(.128,.012),(.120,.0),(.128,-.01),(.150,-.012)],'dark',Matrix.Translation((0,.02,-.268))@Matrix.Diagonal((1.28,.82,1,1)),96)
 for i in range(7):
@@ -144,7 +158,7 @@ def shoulder(k):
     piston((k*.10,-.045,-.285),(k*.262,-.030,-.300),.017);piston((k*.10,.060,-.300),(k*.262,.055,-.310),.015);tube([(k*.13,-.085,-.300),(k*.20,-.105,-.283),(k*.285,-.075,-.296)],.016,'dark',18,30)
     lathe([(0,-.075),(.050,-.075),(.060,-.068),(.062,-.050),(.054,-.046),(.054,-.030),(.068,-.026),(.070,.026),(.054,.030),(.054,.046),(.062,.050),(.060,.068),(.050,.075),(.036,.076),(.034,.066),(0,.066)],'dark',frame(c,F),72)
     for j in range(8): a=j*pi/4;lathe([(0,0),(.0055,0),(.0055,.004),(0,.0045)],'trim',frame(c+Vector((.043*math.cos(a),-.074,.043*math.sin(a))),F),6)
-    e=Vector((k*.345,.018,-.62));lathe([(.030,0),(.038,.01),(.040,.06),(.034,.10),(.030,.20),(.036,.24),(.036,.29),(.022,.30)],'dark',frame(e,c-e),48);piston(e+Vector((k*.045,-.03,.03)),c+Vector((k*.052,-.035,-.02)),.011);piston(e+Vector((k*-.03,-.045,.04)),c+Vector((k*-.03,-.05,-.03)),.010)
+    e=EL[k].copy();lathe([(.030,0),(.038,.01),(.040,.06),(.034,.10),(.030,.20),(.036,.24),(.036,.29),(.022,.30)],'dark',frame(e,c-e),48);piston(e+Vector((k*.045,-.03,.03)),c+Vector((k*.052,-.035,-.02)),.011);piston(e+Vector((k*-.03,-.045,.04)),c+Vector((k*-.03,-.05,-.03)),.010)
     tube([c+Vector((k*.02,-.055,.05)),c+Vector((k*.075,-.078,-.03)),c+Vector((k*.07,-.055,-.16)),e+Vector((k*.02,-.045,.02))],.0085,'rubber',12,90,rf=lambda t:1+.15*(math.sin(t*140)>0))
 for k in(1,-1): shoulder(k)
 # lacquered shoulder guard on his left, six overlapping lames laced with cord
@@ -177,7 +191,7 @@ o=obj('cap',v,f,'lacquer');s=o.modifiers.new('s','SOLIDIFY');s.thickness=.006;tu
 def collider(o): m=o.modifiers.new('c','COLLISION');o.collision.thickness_outer=.012;o.collision.cloth_friction=28
 prox=[]
 def ell(c,s,rot=(0,0,0)): bpy.ops.mesh.primitive_uv_sphere_add(segments=40,ring_count=24,location=c,rotation=rot);o=bpy.context.object;o.scale=s;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);collider(o);prox.append(o)
-ell((0,.01,-.50),(.215,.150,.30));ell((-.30,.012,-.33),(.088,.095,.085));ell((-.345,.018,-.55),(.072,.075,.27));ell((.27,.012,-.33),(.175,.155,.115));ell((.35,.012,-.52),(.15,.16,.24));ell((0,.03,-.17),(.112,.110,.20))
+ell((0,.01,-.50),(.215,.150,.30));ell((-.30,.012,-.33),(.088,.095,.085));ell((SH[-1]+EL[-1])/2,(.072,.075,.20),(EL[-1]-SH[-1]).to_track_quat('Z','Y').to_euler());ell((EL[-1]+WR[-1])/2,(.058,.060,.17),(WR[-1]-EL[-1]).to_track_quat('Z','Y').to_euler());ell((.27,.012,-.33),(.175,.155,.115));ell((.35,.012,-.52),(.15,.16,.24));ell((0,.03,-.17),(.112,.110,.20))
 n=132;W=1.46;v=[];f=[];ix={}
 ang=.42
 for a in range(n+1):
@@ -227,7 +241,7 @@ def limb(a,b,r,plate_=None):
     tube([a+Vector((0,-r*1.0,-.02)),a+d*.3+Vector((r*.5,-r*1.25,0)),a+d*.7+Vector((-r*.3,-r*1.1,0)),b+Vector((0,-r*.9,.03))],r*.20,'rubber',12,110,rf=lambda t:1+.15*(math.sin(t*160)>0))
 LEG={}
 for k,ky,ay in((1,-.015,.045),(-1,-.095,-.035)):
-    h=(k*.118,.02,-.930);kn=(k*.145,ky,-1.440);an=(k*.150,ay+.01,-1.930);LEG[k]=(h,kn,an)
+    h=tuple(HP[k]);kn=tuple(KN[k]);an=tuple(AN[k]);LEG[k]=(h,kn,an)
     joint(h,.058,.050);limb(h,kn,.046);joint(kn,.052,.050);limb(kn,an,.038);joint(an,.034,.040)
     v=[];f=[]                                                  # knee and shin plate, lacquer
     for a in range(25):
@@ -238,11 +252,13 @@ for k,ky,ay in((1,-.015,.045),(-1,-.095,-.035)):
     o=obj('shin',v,f,'lacquer');m_=o.modifiers.new('s','SOLIDIFY');m_.thickness=.005
     for e_ in([v[b] for b in range(0,41,3)],[v[24*41+b] for b in range(0,41,3)],[v[a*41] for a in range(0,25,3)],[v[a*41+40] for a in range(0,25,3)]): tube(e_,.0034,'trim',10,60)
     for b in(9,20,31): tube([v[a*41+b] for a in range(0,25,2)],.0030,'cord',8,50)
-    fx,fy=an[0],an[1]                                         # foot on a tall wooden sandal
+    b4=set(bpy.data.objects);fx,fy=an[0],an[1]                                         # foot on a tall wooden sandal
     box((fx,fy-.055,-1.990),(.070,.150,.030),'dark',(0,0,0),.010);box((fx,fy+.045,-1.985),(.050,.060,.040),'dark',(0,0,0),.010)
     for j in range(4): x=fx+(-.030+.020*j);tube([(x,fy-.115,-1.984),(x*1.0,fy-.150,-1.980),(x,fy-.180,-1.996)],.0095,'steel',12,16);lathe([(0,-.010),(.0105,-.010),(.0115,0),(.0105,.010),(0,.010)],'dark',frame((x,fy-.150,-1.981),(1,0,0)),20)
     box((fx,fy-.055,-2.022),(.104,.300,.022),'wood',(0,0,0),.006);box((fx,fy-.135,-2.060),(.100,.024,.060),'wood',(0,0,0),.003);box((fx,fy+.030,-2.060),(.100,.024,.060),'wood',(0,0,0),.003)
     for q0 in(1,-1): tube([(fx,fy-.150,-2.008),(fx+q0*.020,fy-.120,-1.966),(fx+q0*.046,fy-.060,-1.958),(fx+q0*.050,fy+.010,-2.008)],.0058,'cord',12,30)
+    bpy.context.view_layer.update();TR=Matrix.Translation((fx,fy,0))@Matrix.Rotation(YAW[k],4,'Z')@Matrix.Translation((-fx,-fy,0))
+    for o in set(bpy.data.objects)-b4: o.matrix_world=TR@o.matrix_world
 def hand(w,d,k,curl):
     w=Vector(w);d=Vector(d).normalized();side=d.cross(Vector((0,1,0))).normalized()*k;fr_=Vector((0,-1,0))
     M=Matrix((( *side,0),(*d,0),(*side.cross(d),0),(0,0,0,1))).transposed();M.translation=w+d*.052
@@ -253,15 +269,32 @@ def hand(w,d,k,curl):
         p=base;q0=dr.normalized();axis=side
         for i,l in enumerate(ls):
             q0=(Matrix.Rotation(cu*(.7+.35*i)*1.0,4,axis)@q0).normalized();e=p+q0*l;r_=r*(1-.13*i);lathe([(r_*.55,.004),(r_*.95,.008),(r_,l*.35),(r_*.78,l*.8),(r_*.7,l-.004)] if i<len(ls)-1 else [(r_*.6,.004),(r_*.95,.008),(r_*.8,l*.55),(r_*.35,l*.9),(.0003,l*1.12)],'dark' if i<len(ls)-1 else 'steel',frame(p,q0),24);lathe([(0,-r_*.95),(r_*.9,-r_*.95),(r_*1.05,-r_*.4),(r_*1.05,r_*.4),(r_*.9,r_*.95),(0,r_*.95)],'steel',frame(e,axis),20) if i<len(ls)-1 else None;p=e
-    for x,(ls) in enumerate(((.052,.036,.034),(.058,.040,.038),(.054,.037,.035),(.042,.030,.030))): finger(w+d*.094+side*(-.030+.020*x),d+side*(-.12+.08*x),ls,.0088,curl*(1+.10*x))
+    for x,(ls) in enumerate(((.052,.036,.034),(.058,.040,.038),(.054,.037,.035),(.042,.030,.030))): finger(w+d*.094+side*(-.030+.020*x),d+side*(-.12+.08*x),ls,.0088,curl*(.62,.95,1.30,1.62)[x])
     finger(w+d*.030-side*.036,d*.75-side*.75+fr_*.35,(.040,.036,.034),.0098,curl*.5)
-for k,wr in((1,Vector((.372,-.085,-.905))),(-1,Vector((-.372,-.120,-.915)))):
-    el=Vector((k*.345,.018,-.62));joint(el,.044,.046);limb(el,wr,.036);joint(wr,.026,.030);d=(wr-el).normalized();lathe([(.028,-.02),(.040,-.018),(.043,-.010),(.043,.006),(.036,.012),(.028,.012)],'trim',frame(wr-d*.055,d),48);hand(wr+d*.022,d+Vector((k*-.10,-.10,0)),k,.26 if k>0 else .20)
-# forearm guard
-v=[];f=[];k=1;el=Vector((.345,.018,-.62));wr=Vector((.372,-.085,-.905))
+for k in(1,-1):
+    el,wr=EL[k],WR[k];joint(el,.044,.046);limb(el,wr,.036);joint(wr,.026,.030);d=(wr-el).normalized();lathe([(.028,-.02),(.040,-.018),(.043,-.010),(.043,.006),(.036,.012),(.028,.012)],'trim',frame(wr-d*.055,d),48)
+hand(WR[-1]+(WR[-1]-EL[-1]).normalized()*.022,(WR[-1]-EL[-1]).normalized()+Vector((.05,.10,-.35)),-1,.30)
+# left hand, closed around the sheath
+def rad(ph,ex): return math.hypot(.0232*SG*math.cos(ph),.0148*SG*math.sin(ph))+ex
+def grip(t,ph,ex): ph=math.radians(ph);return MOUTH+AX*t+(E1*math.cos(ph)-UP*math.sin(ph))*rad(ph,ex)
+def knuckle(p,r_,ax,m='steel'): lathe([(0,-r_*.95),(r_*.9,-r_*.95),(r_*1.05,-r_*.4),(r_*1.05,r_*.4),(r_*.9,r_*.95),(0,r_*.95)],m,frame(p,ax),20)
+def bone(a,b,r_,m='dark',tip=False):
+    l=(b-a).length;lathe([(r_*.6,.004),(r_*.95,.008),(r_*.8,l*.55),(r_*.35,l*.9),(.0003,l*1.05)] if tip else [(r_*.55,.004),(r_*.95,.008),(r_,l*.35),(r_*.78,l*.8),(r_*.7,l-.004)],m,frame(a,b-a),24)
+W0=WR[1];Kn=[]
+for j in range(4):
+    t=.040+.0215*j;f_=(1,1.06,1.0,.86)[j];P_=[grip(t+.002*(j-1.5),-6,.0150),grip(t,52,.0112),grip(t+.001,118,.0108),grip(t+.002,118+66*f_,.0104)];Kn.append(P_[0])
+    for i in range(3): bone(P_[i],P_[i+1],.0094*(1-.10*i),'dark' if i<2 else 'steel',i==2)
+    for i in(1,2): knuckle(P_[i],.0092*(1-.09*i),AX)
+    knuckle(P_[0],.0105,AX,'trim');tube([W0+AX*(.018-.012*j)*-1+E1*.004,(W0+P_[0])/2+E1*.012+UP*.004,P_[0]],.0088,'dark',12,18)
+c=(W0+Kn[1]+Kn[2])/3+E1*.004;zq=(Kn[1]-W0).normalized();yq=AX.cross(zq).normalized();box(c,(.066,.013,.056),'dark',Matrix((AX,yq,zq)).transposed().to_euler(),.005)
+TH=[W0-AX*.026-E1*.010-UP*.012,grip(.028,-52,.0190),grip(.022,-92,.0125),grip(.026,-138,.0112)]
+for i in range(3): bone(TH[i],TH[i+1],.0105*(1-.08*i),'dark' if i<2 else 'steel',i==2)
+for i in(0,1,2): knuckle(TH[i],.0102*(1-.06*i),AX)
+# forearm guard, wrapped round the bent arm
+v=[];f=[];el,wr=EL[1],WR[1];MF=frame(el,wr-el);lf=(wr-el).length;oq=MF.to_3x3().transposed()@Vector((.9,-.45,.2));t0=math.atan2(oq.y,oq.x)
 for a in range(25):
     for b in range(31):
-        t=-1.3+2.6*a/24;u=b/30;c=el.lerp(wr,.16+.66*u);R=.056-.012*u+.004*math.cos(t*2);v.append((c.x+R*math.cos(t),c.y-.004+R*math.sin(t)-.012,c.z))
+        t=-1.3+2.6*a/24;u=b/30;R=.056-.012*u+.004*math.cos(t*2);v.append(MF@Vector((R*math.cos(t+t0),R*math.sin(t+t0),lf*(.17+.62*u))))
 for a in range(24):
     for b in range(30): p=a*31+b;f.append((p,p+1,p+32,p+31))
 o=obj('bracer',v,f,'lacquer');m_=o.modifiers.new('s','SOLIDIFY');m_.thickness=.005
@@ -327,24 +360,34 @@ for p in prox: bpy.data.objects.remove(p)
 piv=Matrix.Translation((0,0,.05))@Matrix.Rotation(math.radians(9),4,'X')@Matrix.Rotation(math.radians(-7),4,'Y')@Matrix.Rotation(math.radians(6),4,'Z')@Matrix.Translation((0,0,-.05))
 for o in HEAD: o.matrix_world=piv@o.matrix_world
 for x in bpy.context.selected_objects: x.select_set(False)
-groups={}
+BODY=1.70;C0=Vector((0,.02,-.268))
+def grow(p): return Vector(((p.x-C0.x)*BODY+C0.x,(p.y-C0.y)*BODY+C0.y,(p.z-C0.z)*BODY+C0.z))
+bpy.context.view_layer.update();groups={}
 dg=bpy.context.evaluated_depsgraph_get()
 for o in [o for o in S.collection.objects if o.type=='MESH']:
     hd=o in HEAD;me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));me.transform(o.matrix_world)
+    if not hd:
+        co=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',co);co=co.reshape(-1,3)
+        if o in NECK: t=np.clip((-.07-co[:,2])/.185,0,1);kk=1+(BODY-1)*t*t*(3-2*t);co[:,0]*=kk;co[:,1]=(co[:,1]-C0.y)*kk+C0.y      # cables only spread out to meet the wider collar
+        else: co=(co-np.array(C0))*BODY+np.array(C0)
+        me.vertices.foreach_set('co',co.astype(np.float32).ravel());me.update()
     if 'UVMap' not in me.uv_layers: me.uv_layers.new(name='UVMap')
     if me.uv_layers[0].name!='UVMap': me.uv_layers[0].name='UVMap'
     if o is not robe and o is not sk:                                          # box projected, 1 unit = 1 metre
-        co=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',co);co=co.reshape(-1,3);li=np.empty(len(me.loops),np.int32);me.loops.foreach_get('vertex_index',li);nr=np.empty(len(me.polygons)*3,np.float32);me.polygons.foreach_get('normal',nr);nr=np.abs(nr.reshape(-1,3));lt=np.empty(len(me.polygons),np.int32);me.polygons.foreach_get('loop_total',lt);ax=np.repeat(nr.argmax(1),lt);C=co[li];uv=np.where((ax==0)[:,None],C[:,1:3],np.where((ax==1)[:,None],C[:,[0,2]],C[:,:2]));me.uv_layers[0].data.foreach_set('uv',(uv*2.6).ravel())
+        co=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',co);co=co.reshape(-1,3);li=np.empty(len(me.loops),np.int32);me.loops.foreach_get('vertex_index',li);nr=np.empty(len(me.polygons)*3,np.float32);me.polygons.foreach_get('normal',nr);nr=np.abs(nr.reshape(-1,3));lt=np.empty(len(me.polygons),np.int32);me.polygons.foreach_get('loop_total',lt);ax=np.repeat(nr.argmax(1),lt);C=co[li];uv=np.where((ax==0)[:,None],C[:,1:3],np.where((ax==1)[:,None],C[:,[0,2]],C[:,:2]));me.uv_layers[0].data.foreach_set('uv',(uv*(2.6 if hd else 2.6/BODY)).ravel())
     n=bpy.data.objects.new(o.name,me);bpy.data.objects.remove(o);S.collection.objects.link(n);groups.setdefault('head' if hd else 'body',[]).append(n)
 for g,os in groups.items():
     for x in bpy.context.selected_objects: x.select_set(False)
     for o in os: o.select_set(True)
     bpy.context.view_layer.objects.active=os[0];bpy.ops.object.join();j=bpy.context.object;j.name=g;j.data.color_attributes.new('Col','BYTE_COLOR','CORNER') if not j.data.color_attributes else 0
     groups[g]=j;print(g,len(j.data.vertices),len(j.data.polygons))
-S.render.engine='CYCLES';S.cycles.samples=26;w=bpy.data.worlds.new('w');S.world=w;w.light_settings.distance=.30
+S.render.engine='CYCLES';S.cycles.samples=26;w=bpy.data.worlds.new('w');S.world=w;w.light_settings.distance=.42
 S.render.bake.target='VERTEX_COLORS'
 for g,j in groups.items():
     for x in bpy.context.selected_objects: x.select_set(False)
     j.select_set(True);bpy.context.view_layer.objects.active=j;j.data.color_attributes.active_color=j.data.color_attributes[0];bpy.ops.object.bake(type='AO')
+import json
+three=lambda p:[round(p.x,5),round(p.z,5),round(-p.y,5)]
+json.dump(dict(body=BODY,mouth=three(grow(MOUTH)),axis=three(AX),face=three((UP*.9+E1*.45).normalized()),scale=SG*BODY,floor=round(grow(Vector((0,0,-2.0925))).z,4)),open('app/pose.json','w'))
 bpy.ops.wm.save_as_mainfile(filepath='/tmp/utsuro.blend')
 bpy.ops.export_scene.gltf(filepath='/tmp/utsuro.glb',export_format='GLB',export_vertex_color='ACTIVE',export_apply=False,export_yup=True,export_materials='EXPORT')

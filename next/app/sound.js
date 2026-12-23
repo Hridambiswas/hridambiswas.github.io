@@ -9,5 +9,7 @@ const ping = (f, g, len, at = 0) => { const o = ac.createOscillator(), a = ac.cr
 export const sound = {
   toggle() { if (!ac) start(); ac.resume(); on = !on; out.gain.setTargetAtTime(on ? .9 : 0, ac.currentTime, .15); return on; },
   slide(v) { if (!on) return; hg.gain.setTargetAtTime(Math.min(v * .5, .10), ac.currentTime, .08); bp.frequency.setTargetAtTime(2600 + v * 16000 + Math.random() * 500, ac.currentTime, .06); },
+  whoosh() { if (!on) return; const s = ac.createBufferSource(), n = ac.sampleRate * 3, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; s.buffer = b; const f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(160, t); g.gain.setValueAtTime(0, t); [[.5, 700, .16], [.95, 260, .05], [1.45, 950, .20], [2.0, 300, .06], [2.5, 620, .12], [2.9, 200, 0]].forEach(([a, h, v]) => { f.frequency.linearRampToValueAtTime(h, t + a); g.gain.linearRampToValueAtTime(v, t + a); }); s.connect(f).connect(g); g.connect(out); g.connect(room); s.start(); },
+  seat() { if (!on) return; hg.gain.setTargetAtTime(0, ac.currentTime, .02); ping(70, .9, .3); ping(1180, .16, .1); [58, 116, 139, 174, 232, 349, 470].forEach((f, i) => ping(f * 2, .22 / (1 + i * .6), 4.2 - i * .4, .03)); },
   click() { if (!on) return; hg.gain.setTargetAtTime(0, ac.currentTime, .01); ping(95, .8, .22); ping(1480, .22, .09); [2130, 3370, 5210, 7480].forEach((f, i) => ping(f, .10 / (i + 1), 2.2 - i * .35, .004)); }
 };

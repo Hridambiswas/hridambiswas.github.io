@@ -4,7 +4,7 @@ import numpy as np,soundfile as sf,json,subprocess
 from scipy.signal import resample_poly,butter,sosfilt,fftconvolve
 from kokoro_onnx import Kokoro
 k=Kokoro('kokoro-v1.0.onnx','voices-v1.0.bin');v=.6*k.get_voice_style('bm_george')+.4*k.get_voice_style('am_onyx')
-NAME=sys.argv[1] if len(sys.argv)>1 else 'ɹˈɪdʌm'   # Hridam: silent H, ri-dum
+NAME=sys.argv[1] if len(sys.argv)>1 else 'ɹˈiːdʌm'   # Hridam: silent H, ree-dum (his choice)
 LINES=[('sure','I am Utsuro. I know more than anyone who will ever stand where you are standing. Do not take it personally. I also know more than the last one.'),
 ('sure','His name is Hridam. He built a machine that says, I do not know. It is the second most honest thing in this city.'),
 ('sure','Sixteen policies were certain they could treat the dying. Behind all that certainty stood seventeen patients, at most. I was embarrassed for my kind.'),
