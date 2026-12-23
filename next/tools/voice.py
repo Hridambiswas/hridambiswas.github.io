@@ -7,9 +7,18 @@ k=Kokoro('kokoro-v1.0.onnx','voices-v1.0.bin');v=.6*k.get_voice_style('bm_george
 NAME=sys.argv[1] if len(sys.argv)>1 else 'ɹˈiːdʌm'   # Hridam: silent H, ree-dum (his choice)
 LINES=[('sure','I am Utsuro. I know more than anyone who will ever stand where you are standing. Do not take it personally. I also know more than the last one.'),
 ('sure','His name is Hridam. He built a machine that says, I do not know. It is the second most honest thing in this city.'),
+('sure','Every machine you have met was proudest where it knew the least. He noticed. I was proud long before him. But I, at least, have reasons.'),
+('sure','They scattered a room into random lines, and called it private. He looked at the lines. And the room looked back.'),
+('sure','One score, for a whole scan. As if a body were a school report. He makes the machine point to the exact place where it lied.'),
 ('sure','Sixteen policies were certain they could treat the dying. Behind all that certainty stood seventeen patients, at most. I was embarrassed for my kind.'),
-('guess','You ask me what comes after this. Hmm. I am guessing. There. I said it. I am still better than you.'),
-('sure','You are still here. Of course you are. I would stay too, if I could look at me.')]
+('sure','An artificial teacher. Eighty four percent sure, every single time. I have never been eighty four percent sure of anything. I am always one hundred.'),
+('sure','Six agents, and two of them do nothing but doubt the others. I work alone. Nobody has ever found a mistake in me. Nobody has been allowed to look.'),
+('sure','Each head looks only where it needs to look. He has not measured the speed yet, and he tells you so. I would have boasted.'),
+('sure','It trades with paper money, and it stops itself when the day goes badly. That is more restraint than most of this street can show.'),
+('sure','There are more. There are always more. I only brought the ones that were worth my breath.'),
+('sure','Dell. Microsoft. A laboratory in Austria. Two of them made him swear to say very little. So I will say only this. They let him in.'),
+('guess','Two papers are printed. Two more are with the reviewers. What will they say? I, do not know. There. I said it. Tell no one.'),
+('guess','Down here, nobody ever looks up. You did. So write to him. I am guessing he will answer. I guess better than most people know.')]
 SR=24000;r=np.random.default_rng(3);out=[]
 def bell(n,det):
     t=np.arange(n)/SR;s=np.zeros(n)
