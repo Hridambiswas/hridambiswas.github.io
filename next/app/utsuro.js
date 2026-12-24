@@ -241,7 +241,7 @@ Promise.all([swordIn, manIn]).then(async () => { mover.jump(0); mover.place(0); 
 let touring = false, toured = 0, caps = false;
 const breathe = () => new Promise(requestAnimationFrame), done_ = async () => { const f = gl_.fenceSync(gl_.SYNC_GPU_COMMANDS_COMPLETE, 0); gl_.flush(); for (let w = 0; w < 900 && gl_.clientWaitSync(f, 0, 0) === gl_.TIMEOUT_EXPIRED; w++) await new Promise(r => setTimeout(r, 1)); gl_.deleteSync(f); };
 // many small jobs, a few milliseconds of them between two frames, so the katana never waits
-async function slices(jobs, from, to) { const n = jobs.length; let i = 0; while (i < n) { await breathe(); const a = performance.now(); do jobs[i++](); while (i < n && performance.now() - a < 3.5); await done_(); toured = from + (to - from) * i / n; } }
+async function slices(jobs, from, to, fence = true) { const n = jobs.length; let i = 0; while (i < n) { await breathe(); const a = performance.now(); do jobs[i++](); while (i < n && performance.now() - a < 3.5); if (fence) await done_(); toured = from + (to - from) * i / n; } }
 const tinyRT = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, stencilBuffer: true });
 async function prepare() {
   const tops = [hero, neck, floor, roof, city.group, stage.group, holo.group, SH.lit], all_ = []; scene.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) all_.push(o); });
@@ -250,13 +250,15 @@ async function prepare() {
   const alone = o => { const was = all_.map(x => x.visible), up = []; for (let p = o.parent; p; p = p.parent) up.push([p, p.visible]); all_.forEach(x => x.visible = false); up.forEach(([p]) => p.visible = true); o.visible = true; const c = o.frustumCulled; o.frustumCulled = false; R.render(scene, cam); o.frustumCulled = c; all_.forEach((x, i) => x.visible = was[i]); up.forEach(([p, v]) => p.visible = v); };
   const shapes = holo.names.map(n => () => holo.warm(n)), waits = [], seen = new Set(), skip = new Set(SH.twin.map(w => w.geometry));
   const mats = all_.filter(o => !skip.has(o.geometry) && [o.material].flat().some(m => { const k = m.uuid + !!o.isInstancedMesh + o.receiveShadow; return !seen.has(k) && seen.add(k); })), pics = new Set(); scene.traverse(o => { for (const m of [o.material].flat()) if (m) for (const q in m) if (m[q]?.isTexture && m[q].image && !m[q].isRenderTargetTexture) pics.add(m[q]); }); for (const x of [wear, flower, signsTex]) pics.add(x);
-  await slices(shapes, 0, .08);
+  performance.mark('shapes'); await slices(shapes, 0, .08, false); performance.mark('pictures');
   for (const x of pics) await x.image?.decode?.().catch(() => {}); await slices([...pics].map(x => () => R.initTexture(x)), .08, .14);
-  await slices([false, true].flatMap(v => mats.map(o => () => open(v, () => waits.push(R.compileAsync(o, cam, scene))))), .14, .34); await Promise.all(waits);
+  performance.mark('programs ' + mats.length); await slices([false, true].flatMap(v => mats.map(o => () => open(v, () => waits.push(R.compileAsync(o, cam, scene))))), .14, .34, false); performance.mark('waiting'); await Promise.all(waits); performance.mark('shape of him');
   await slices(SH.twin.map((_, i) => () => SH.first(i, cam)), .34, .46);
+  performance.mark('first draws'); await slices([() => open(true, () => { R.shadowMap.needsUpdate = true; alone(all_[0]); })], .46, .47);   // the shadow picture has to exist before anything reads it
   await slices([false, true].flatMap(v => mats.map(o => () => open(v, () => { stage.warm(true); alone(o); stage.warm(false); }))), .46, .78);
 }
 async function tour() {
+  performance.mark('walk');
   const shots = [], put = (k, f) => shots.push(f); for (const f of [.9, 2.6, 4.3]) put(0, () => { phase = 'fly'; clickAt = 4 - f; step_ = 0; mover.did = 0; render(4, 0); });
   STEPS.forEach((s, k) => { const was = STEPS[k - 1]?.place; if (k && was === s.place) return; if (k) put(k, () => { phase = 'done'; step_ = k; cv.length = 0; mover.life = 1; mover.jump(was); mover.go(s.place); for (let i = 0; i < 36; i++) mover.update(4 + i / 30, 1 / 30, 0); render(6, 0); });
     put(k, () => { phase = 'done'; step_ = k; cv.length = 0; shownStep = -1; mover.life = 1; mover.jump(s.place); render(4, 0); }); });
