@@ -21,7 +21,7 @@ import './utsuro.css';
 import { NZ, NS3, makeNoise } from './noise.js';
 import { buildShade } from './shade.js';
 const Q = new URLSearchParams(location.search), $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, B = import.meta.env.BASE_URL + 'utsuro/';
-const R = new THREE.WebGLRenderer({ canvas: $('#stage'), antialias: false, powerPreference: 'high-performance' }); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
+const R = new THREE.WebGLRenderer({ canvas: $('#stage'), antialias: false, powerPreference: 'high-performance' }); R.debug.checkShaderErrors = Q.has('bench'); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x020305); scene.fog = new THREE.FogExp2(0x0a0f16, .012);
 const cam = new THREE.PerspectiveCamera(26, 1, .12, 900), T = { t: { value: 0 }, ember: { value: 1 }, guess: { value: 0 }, open: { value: -.02 }, show: { value: 0 }, ...NZ };
 makeNoise(R); const NOISE = NS3;
@@ -248,9 +248,10 @@ async function keepFiles() { try { const c = await caches.open('files-1'), have 
 const breathe = () => new Promise(requestAnimationFrame), done_ = async () => { const f = gl_.fenceSync(gl_.SYNC_GPU_COMMANDS_COMPLETE, 0); gl_.flush(); for (let w = 0; w < 900 && gl_.clientWaitSync(f, 0, 0) === gl_.TIMEOUT_EXPIRED; w++) await new Promise(r => setTimeout(r, 1)); gl_.deleteSync(f); };
 // many small jobs, a few milliseconds of them between two frames, so the katana never waits
 const slow = Q.has('bench') ? window.SLOW = [] : null, timed = (what, f) => { const a = performance.now(); f(); const d = performance.now() - a; if (slow && d > 9) slow.push([what, a | 0, d | 0]); };
-async function slices(jobs, from, to, fence = true) { const n = jobs.length; let i = 0; while (i < n) { await breathe(); const a = performance.now(); do { const j = jobs[i++]; timed(j.what || 'job ' + (i - 1) + '/' + n + ' at ' + from.toFixed(2), j); } while (i < n && performance.now() - a < 3.5); if (fence) { const q = performance.now(); await done_(); if (slow && performance.now() - q > 30) slow.push(['gpu after ' + i + '/' + n + ' at ' + from.toFixed(2), q | 0, performance.now() - q | 0]); } toured = from + (to - from) * i / n; } }
+async function slices(jobs, from, to, fence = true) { const n = jobs.length; let i = 0, took = 0; while (i < n) { await breathe(); if (took > 8) { await breathe(); await breathe(); } const a = performance.now(); do { const j = jobs[i++]; timed(j.what || 'job ' + (i - 1) + '/' + n + ' at ' + from.toFixed(2), j); } while (i < n && performance.now() - a < 3.5); took = performance.now() - a; if (fence) { const q = performance.now(); await done_(); if (slow && performance.now() - q > 30) slow.push(['gpu after ' + i + '/' + n + ' at ' + from.toFixed(2), q | 0, performance.now() - q | 0]); } toured = from + (to - from) * i / n; } }
+async function queue_(jobs, from, to) { const n = jobs.length, before = () => R.info.programs.length; let i = 0; while (i < n) { await breathe(); const a = performance.now(), p0 = before(), w = []; do w.push(jobs[i++]()); while (i < n && before() === p0 && performance.now() - a < 3.5); if (before() !== p0) { await Promise.all(w); await done_(); } toured = from + (to - from) * i / n; } }
 const tinyRT = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, stencilBuffer: true });
-const seen_ = new Set(), sent = new Set();
+const depths = [], seen_ = new Set(), sent = new Set();
 async function prepare(p0, p1) {
   const at_ = k => p0 + (p1 - p0) * k;
   const tops = [hero, neck, floor, roof, city.group, stage.group, holo.group, SH.lit], all_ = []; scene.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) all_.push(o); });
@@ -260,11 +261,12 @@ async function prepare(p0, p1) {
   // the same metal on a different kind of shape is a different program, and so is every kind of shadow
   const kind = o => { const a = o.geometry.attributes; return [a.color?.itemSize, !!a.normal, !!a.uv, !!a.tangent, !!o.isSkinnedMesh, !!o.isInstancedMesh].join(); }, casters = [...all_, ...SH.real].filter((o, i, A) => A.indexOf(o) === i && o.isMesh && (o.castShadow || o.receiveShadow) && !o.material.isShaderMaterial && !SH.lit.children.includes(o)).filter(o => { const k = 'shadow' + kind(o) + o.material.side + !!o.material.map; return !seen_.has(k) && seen_.add(k); });
   const shadowOf = o => { const c = o.castShadow; o.castShadow = true; SH.only = SH.real.includes(o) ? o : false; alone(o); R.shadowMap.needsUpdate = true; /* shadows are counted with the lamps of the drawing before */ try { alone(o); } finally { SH.only = null; o.castShadow = c; } };
-  const shapes = holo.names.map(n => () => holo.warm(n)), waits = [], skip = new Set(SH.twin.map(w => w.geometry));
+  const shapes = holo.names.map(n => () => holo.warm(n)), skip = new Set(SH.twin.map(w => w.geometry));
   const mats = all_.filter(o => !skip.has(o.geometry) && [o.material].flat().some(m => { const k = m.uuid + !!o.isInstancedMesh + kind(o); return !seen_.has(k) && seen_.add(k); })), pics = new Set(); scene.traverse(o => { for (const m of [o.material].flat()) if (m) for (const q in m) if (m[q]?.isTexture && m[q].image && !m[q].isRenderTargetTexture) pics.add(m[q]); }); for (const x of [wear, flower, metalN, linenN, signsTex]) pics.add(x); for (const x of pics) if (sent.has(x) || !(x.image?.complete ?? x.image)) pics.delete(x); else sent.add(x);
   performance.mark('shapes'); await slices(shapes, at_(0), at_(.1), false); performance.mark('pictures');
   for (const x of pics) await x.image?.decode?.().catch(() => {}); await slices([...pics].map(x => () => R.initTexture(x)), at_(.1), at_(.18));
-  performance.mark('programs ' + mats.length); await slices([false, true].flatMap(v => mats.map(o => () => open(v, () => waits.push(R.compileAsync(o, cam, scene))))), at_(.18), at_(.4), false); performance.mark('waiting'); await Promise.all(waits); performance.mark('shape of him');
+  performance.mark('programs ' + mats.length); const depth = casters.map(o => { const m = new THREE.MeshDepthMaterial({ side: [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide][o.material.side], map: o.material.map || null }), w = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, m) : new THREE.Mesh(o.geometry, m); if (o.isSkinnedMesh) w.skeleton = o.skeleton; return w; }); depths.push(...depth);
+  await queue_([false, true].flatMap(v => [...mats, ...depth].map(o => () => { let p; open(v, () => { const f = scene.fog; if (o.material.isMeshDepthMaterial) scene.fog = null; p = R.compileAsync(o, cam, scene); scene.fog = f; }); return p; })), at_(.18), at_(.4)); performance.mark('shape of him');
   await slices(SH.twin.map((_, i) => () => SH.first(i, cam)), at_(.4), at_(.55));
   performance.mark('first draws'); await slices([true, false].flatMap(v => casters.map(o => () => open(v, () => shadowOf(o)))), at_(.55), at_(.56));   // the shadow picture has to exist before anything reads it
   await slices([false, true].flatMap(v => mats.map(o => () => open(v, () => { stage.warm(true); alone(o); stage.warm(false); }))), at_(.56), at_(1));
