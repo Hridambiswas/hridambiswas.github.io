@@ -5,7 +5,8 @@ from scipy.signal import resample_poly,butter,sosfilt,fftconvolve
 from kokoro_onnx import Kokoro
 k=Kokoro('kokoro-v1.0.onnx','voices-v1.0.bin');v=.6*k.get_voice_style('bm_george')+.4*k.get_voice_style('am_onyx')
 NAME= 'ɹˈiːdʌm'   # Hridam: silent H, ree-dum (his choice)
-LINES=[('sure','I am Utsuro. I know more than anyone who will ever stand where you are standing. Do not take it personally. I also know more than the last one.'),
+LINES=[('sure',"Welcome to Hridam's portfolio. He teaches machines to be comfortable with not being sure, and to say so, instead of making something up. That is why he is better than the rest of you. After me, of course.")   # saved as v0b.mp3, see "file" in lines.json
+,
 ('sure','His name is Hridam. He built a machine that says, I do not know. It is the second most honest thing in this city.'),
 ('sure','Every machine you have met was proudest where it knew the least. He noticed. I was proud long before him. But I, at least, have reasons.'),
 ('sure','They scattered a room into random lines, and called it private. He looked at the lines. And the room looked back.'),
@@ -35,7 +36,7 @@ ir=np.zeros(int(SR*2.2));n=len(ir);t=np.arange(n)/SR;ir=r.normal(size=n)*np.exp(
 old={l['id']:l for l in json.load(open('/home/claude/site/app/lines.json')) if 'id' in l}
 for kind,i,m,txt in ALL:
     if kind=='v' and '--all' not in sys.argv: out.append(dict(id=f'v{i}',mode=m,text=txt));continue
-    ph=k.tokenizer.phonemize(txt.replace('Utsuro','Ootsooro').replace('Hridam','Zebra'),'en-gb');ph=re.sub(r'z\S*bɹ\S*?(?=[.,\s]|$)',NAME,ph) if 'Hridam' in txt else ph;print(ph[:60]) if 'Hridam' in txt else 0;a,sr=k.create(ph,voice=v,speed=1.04 if m=='angry' else .98,is_phonemes=True);p=1.21 if m=='angry' else 1.17;a=resample_poly(a,int(100*p),100)              # lower and slower, like something large
+    ph=k.tokenizer.phonemize(txt.replace('Utsuro','Ootsooro').replace('Hridam','Zebra'),'en-gb');ph=re.sub(r'z\S*bɹ\S*?(?=[.,\s]|$)',NAME,ph) if 'Hridam' in txt else ph;ph=ph.replace(NAME+' pɔːt',NAME+'z pɔːt');print(ph[:60]) if 'Hridam' in txt else 0;a,sr=k.create(ph,voice=v,speed=1.04 if m=='angry' else .98,is_phonemes=True);p=1.21 if m=='angry' else 1.17;a=resample_poly(a,int(100*p),100)              # lower and slower, like something large
     a=np.r_[np.zeros(int(.25*SR)),a,np.zeros(int(1.8*SR))];env=np.sqrt(np.maximum(sosfilt(butter(2,14,fs=SR,output='sos'),a**2),0));
     low=sosfilt(butter(2,140,fs=SR,output='sos'),a)*.8;br=bell(int(1.6*SR),.03 if m=='guess' else 0);res=fftconvolve(a*np.r_[0,np.diff(env)].clip(0)*0+a,br/np.sqrt((br**2).sum()))[:len(a)]
     d1=np.r_[np.zeros(210),a[:-210]]*.30;wet=fftconvolve(a,ir)[:len(a)];x=a+low+d1+.20*res/(np.abs(res).max()+1e-9)*np.abs(a).max()+.13*wet/(np.abs(wet).max())*np.abs(a).max()*1.6
