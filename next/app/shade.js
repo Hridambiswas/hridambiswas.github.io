@@ -52,7 +52,7 @@ function light(src, id, U) {
     s.vertexShader = 'void main(){gl_Position=vec4(position.xy,0.,1.);}'; };
   m.customProgramCacheKey = () => 'lit' + key; return m;
 }
-export function buildShade(R, scene, T, REST, eyeRT, mirRT) {
+export function buildShade(R, scene, T, REST, eyeRT, mirRT, neck) {
   const pics = () => { const t = new THREE.WebGLRenderTarget(4, 4, { count: 3, type: THREE.FloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); t.textures[1].type = THREE.HalfFloatType; return t; }, share = (t, o) => { const d = new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type); d.format = THREE.DepthStencilFormat; for (const x of [t, o]) { x.stencilBuffer = true; x.depthTexture = d; } };
   const A = { eye: pics(), mirror: pics() }, U = { gT0: { value: null }, gT1: { value: null }, gT2: { value: null }, gP: { value: new THREE.Matrix4() }, gVI: { value: new THREE.Matrix4() }, gS: { value: new THREE.Vector2(4, 4) } };
   share(A.eye, eyeRT); share(A.mirror, mirRT); const GS = new THREE.Scene(), lit = new THREE.Group(), real = [], twin = [], ids = new Map(), tri = new THREE.BufferGeometry(); GS.matrixWorldAutoUpdate = false; tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 2)); tri.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3)); scene.add(lit);
@@ -68,7 +68,7 @@ export function buildShade(R, scene, T, REST, eyeRT, mirRT) {
     size(w, h, mw, mh) { A.eye.setSize(w, h); A.mirror.setSize(mw, mh); },
     // the whole scene through one camera. His depth is already in the picture, so everything else is drawn around him
     draw(cam, which, on) { const to = which === 'eye' ? eyeRT : mirRT, him = this.look(cam, which, on), a = R.autoClearDepth, b = R.autoClearStencil; R.setRenderTarget(to); if (him) R.autoClearDepth = R.autoClearStencil = false; R.render(scene, cam); R.autoClearDepth = a; R.autoClearStencil = b; },
-    look(cam, which, on) { const t = A[which]; lit.visible = on && real.length > 0; if (!lit.visible) return false; cam.updateMatrixWorld(); for (let i = 0; i < real.length; i++) { const o = real[i]; if (!o.isSkinnedMesh) { twin[i].matrixWorld.copy(o.matrixWorld); } }
+    look(cam, which, on) { const t = A[which]; lit.visible = on && real.length > 0; if (!lit.visible) return false; cam.updateMatrixWorld(); neck.updateMatrixWorld(true); for (let i = 0; i < real.length; i++) { const o = real[i]; if (!o.isSkinnedMesh) { twin[i].matrixWorld.copy(o.matrixWorld); } }
       const old = R.getRenderTarget(), al = R.getClearAlpha(); R.getClearColor(keep); R.setClearColor(white, 0); R.setRenderTarget(t); R.clear(); R.render(GS, cam); R.setRenderTarget(old); R.setClearColor(keep, al); for (let i = 0; i < 3; i++) U['gT' + i].value = t.textures[i]; U.gP.value.copy(cam.projectionMatrix); U.gVI.value.copy(cam.matrixWorld); U.gS.value.set(t.width, t.height); return true; }
   };
 }
