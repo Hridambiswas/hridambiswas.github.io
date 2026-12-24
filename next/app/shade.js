@@ -59,10 +59,10 @@ export function buildShade(R, scene, T, REST, eyeRT, mirRT, neck) {
   const shape = (src, id) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: src.side, vertexColors: true, stencilWrite: true, stencilRef: id, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, uniforms: { ...T, restM: REST, id: { value: id } },
     vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nout vec3 vO;out vec2 vW;out vec4 vN;out float vZ;uniform float open,t;uniform mat4 restM;void main(){\n#include <skinbase_vertex>\n#include <beginnormal_vertex>\n#include <skinnormal_vertex>\n#include <defaultnormal_vertex>\n${src.userData.bend}\n#include <skinning_vertex>\n#include <project_vertex>\nvN=vec4(normalize(transformedNormal),color.r);vZ=-mvPosition.z;}`,
     fragmentShader: 'layout(location=0) out highp vec4 a;layout(location=1) out highp vec4 b;layout(location=2) out highp vec4 c;in vec3 vO;in vec2 vW;in vec4 vN;in float vZ;uniform float id;void main(){a=vec4(vO,vZ);b=vN;c=vec4(vW,gl_FrontFacing?id:-id,1.);}' });
-  const hook = R.shadowMap.render; R.shadowMap.render = function (...a) { for (const o of real) o.visible = true; hook.apply(this, a); for (const o of real) o.visible = false; };
+  const hook = R.shadowMap.render; let only = null; R.shadowMap.render = function (...a) { for (const o of real) o.visible = only === null || o === only; hook.apply(this, a); for (const o of real) o.visible = false; };
   const white = new THREE.Color(0), keep = new THREE.Color();
   return {
-    lit, pics: A, twin,
+    lit, pics: A, twin, real, set only(o) { only = o; },
     // one part of him at a time, for the loading screen
     first(i, cam) { twin.forEach((w, k) => w.visible = k === i); const o = R.getRenderTarget(); R.setRenderTarget(A.eye); R.render(GS, cam); R.setRenderTarget(o); twin.forEach(w => w.visible = true); },
     take(o) { let e = ids.get(o.material); if (!e) { const id = ids.size + 1, q = new THREE.Mesh(tri, light(o.material, id, U)); q.frustumCulled = false; q.receiveShadow = true; q.renderOrder = -2; q.layers.mask = o.layers.mask; lit.add(q); ids.set(o.material, e = { g: shape(o.material, id) }); }
