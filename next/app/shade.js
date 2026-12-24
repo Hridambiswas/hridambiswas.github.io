@@ -62,7 +62,7 @@ export function buildShade(R, scene, T, REST, eyeRT, mirRT, neck) {
   const hook = R.shadowMap.render; let only = null; R.shadowMap.render = function (...a) { for (const o of real) o.visible = only === null || o === only; hook.apply(this, a); for (const o of real) o.visible = false; };
   const white = new THREE.Color(0), keep = new THREE.Color();
   return {
-    lit, pics: A, twin, real, set only(o) { only = o; },
+    lit, pics: A, GS, twin, real, set only(o) { only = o; },
     // one part of him at a time, for the loading screen
     first(i, cam) { twin.forEach((w, k) => w.visible = k === i); const o = R.getRenderTarget(); R.setRenderTarget(A.eye); R.render(GS, cam); R.setRenderTarget(o); twin.forEach(w => w.visible = true); },
     take(o) { let e = ids.get(o.material); if (!e) { const id = ids.size + 1, q = new THREE.Mesh(tri, light(o.material, id, U)); q.frustumCulled = false; q.receiveShadow = true; q.renderOrder = -2; q.layers.mask = o.layers.mask; lit.add(q); ids.set(o.material, e = { g: shape(o.material, id) }); }
